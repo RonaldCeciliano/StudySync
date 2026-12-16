@@ -8,15 +8,15 @@ from googleapiclient.discovery import build
 from datetime import datetime, timedelta
 
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
+COMPLETED_PREFIX = "✓ "
 
 load_dotenv()
 STUDYSYNC_CALENDAR_ID = os.getenv("STUDYSYNC_CALENDAR_ID")
 
-if not STUDYSYNC_CALENDAR_ID:
-    raise ValueError("STUDYSYNC_CALENDAR_ID is missing from .env")
-
-
 def get_calendar_service():
+    if not STUDYSYNC_CALENDAR_ID:
+        raise ValueError("STUDYSYNC_CALENDAR_ID is missing from .env")
+
     creds = None
 
     if os.path.exists("token.json"):
@@ -41,9 +41,15 @@ def get_calendar_service():
     return service
 
 
+def assignment_summary(assignment):
+    if assignment.completed:
+        return COMPLETED_PREFIX + assignment.title
+    return assignment.title
+
+
 def create_assignment_event(service, assignment):
     event = {
-        "summary": assignment.title,
+        "summary": assignment_summary(assignment),
         "description": f"Course: {assignment.course_name}",
 
         "start": {
@@ -96,7 +102,7 @@ def read_event_time(event_time):
 
 
 def assignment_needs_update(existing_event, assignment):
-    if existing_event.get("summary") != assignment.title:
+    if existing_event.get("summary") != assignment_summary(assignment):
         return True
 
     if existing_event.get("description") != f"Course: {assignment.course_name}":
@@ -117,7 +123,7 @@ def assignment_needs_update(existing_event, assignment):
 
 def update_assignment_event(service, existing_event, assignment):
     event = {
-        "summary": assignment.title,
+        "summary": assignment_summary(assignment),
         "description": f"Course: {assignment.course_name}",
 
         "start": {
@@ -135,7 +141,7 @@ def update_assignment_event(service, existing_event, assignment):
         },
     }
 
-    updated_event = service.events().update(
+    updated_event = service.events().patch(
         calendarId=STUDYSYNC_CALENDAR_ID,
         eventId=existing_event["id"],
         body=event
@@ -145,6 +151,11 @@ def update_assignment_event(service, existing_event, assignment):
 
 
 def sync_assignment(service, assignment):
+    _, event = _sync_assignment(service, assignment)
+    return event
+
+
+def _sync_assignment(service, assignment):
     existing_event = find_assignment_event(service, assignment.id)
 
     if not existing_event:
@@ -152,23 +163,44 @@ def sync_assignment(service, assignment):
 
         print(f"Created: {assignment.title}")
 
-        return created_event
+        return "created", created_event
 
     if assignment_needs_update(existing_event, assignment):
         updated_event = update_assignment_event(service, existing_event, assignment)
 
         print(f"Updated: {assignment.title}")
 
-        return updated_event
+        return "updated", updated_event
 
     print(f"Skipped (already synced): {assignment.title}")
 
-    return existing_event
+    return "skipped", existing_event
 
 
 def sync_assignments(service, assignments):
+    counts = {"created": 0, "updated": 0, "skipped": 0}
     for assignment in assignments:
-        sync_assignment(service, assignment)
+        action, _ = _sync_assignment(service, assignment)
+        counts[action] += 1
+    return counts
+
+
+def sync_existing_completion(service, assignment_id, title, completed):
+    """Apply a pending change to an event that has dropped out of the feed."""
+    event = find_assignment_event(service, assignment_id)
+    if event is None:
+        return False
+
+    current = event.get("summary") or title
+    original = current if current == title else current.removeprefix(COMPLETED_PREFIX)
+    desired = COMPLETED_PREFIX + original if completed else original
+    if desired != current:
+        service.events().patch(
+            calendarId=STUDYSYNC_CALENDAR_ID,
+            eventId=event["id"],
+            body={"summary": desired},
+        ).execute()
+    return True
 
 
 def get_blackboard_id(event):

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudySync</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #202927; background: #f5f6f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #173b34; color: #fff; }
+    header div, main { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+    header div { padding: 30px 0; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1 { font-size: 2rem; letter-spacing: -.045em; }
+    h2 { font-size: 1.2rem; letter-spacing: -.025em; }
+    h3 { font-size: .95rem; }
+    main { padding: 28px 0 54px; }
+    .card { background: #fff; border: 1px solid #dce3da; border-radius: 14px; padding: 22px; min-width: 0; }
+    .sync { margin-bottom: 18px; }
+    .status { display: inline-flex; gap: 9px; align-items: baseline; font-weight: 700; }
+    .status::before { content: ""; display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: #9a711f; }
+    .status.success::before { background: #1d845b; }
+    .status.failed::before { background: #b23f35; }
+    .detail, .empty, time, dt { color: #51615a; }
+    .detail { margin-top: 4px; font-size: .9rem; }
+    .last-sync { margin-top: 14px; }
+    .counts { display: flex; gap: 12px 24px; flex-wrap: wrap; margin-top: 12px; }
+    .counts div { display: flex; flex-direction: row-reverse; gap: 6px; align-items: baseline; }
+    .counts dt { font-size: .85rem; }
+    dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .metrics dd { font-size: clamp(1.55rem, 5vw, 2.15rem); letter-spacing: -.045em; line-height: 1.15; }
+    .metrics dt { font-size: .9rem; margin-top: 8px; }
+    .columns { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; align-items: start; }
+    .course { margin-top: 20px; }
+    .course h3 { color: #225d49; }
+    .assignments { padding: 0; margin: 6px 0 0; list-style: none; }
+    .assignments li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid #e8ede7; }
+    .assignments li:last-child { border-bottom: 0; }
+    .assignments span { overflow-wrap: anywhere; }
+    time { font-size: .85rem; }
+    .review .assignments li { grid-template-columns: 1fr; }
+    .course-form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+    .course-form input, .course-form button { font: inherit; font-size: .85rem; padding: 6px 9px; border-radius: 6px; }
+    .course-form input { flex: 1 1 160px; min-width: 0; border: 1px solid #a8b8ae; }
+    .course-form button { background: #225d49; color: #fff; border: 1px solid #225d49; cursor: pointer; }
+    .course-form .secondary { background: #fff; color: #225d49; }
+    .completion-form { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .completion-form button { background: #f0f6f2; color: #225d49; border: 1px solid #a8b8ae; border-radius: 6px; padding: 4px 8px; font: inherit; font-size: .82rem; cursor: pointer; }
+    .completed-badge { background: #e6f3eb; color: #225d49; font-weight: 700; font-size: .82rem; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+    .pending { color: #51615a; font-size: .82rem; }
+    .empty { margin-top: 10px; }
+    @media (max-width: 700px) {
+      header div, main { width: calc(100% - 28px); }
+      .columns { grid-template-columns: 1fr; }
+      .metrics { gap: 8px; }
+      .metrics .card { padding: 12px; }
+      .assignments li { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header><div><h1>StudySync</h1></div></header>
+  <main>
+    <datalist id="course-names">$course_options</datalist>
+    <section class="card sync" aria-labelledby="sync-status">
+      <h2 id="sync-status" class="status $status_class">$status</h2>
+      <p class="detail">$status_detail</p>
+      <p class="detail last-sync">$last_synced</p>
+      $counts
+    </section>
+    <dl class="metrics" aria-label="Assignment totals">
+      <div class="card"><dt>Upcoming</dt><dd>$upcoming_count</dd></div>
+      <div class="card"><dt>Next 7 days</dt><dd>$week_count</dd></div>
+      <div class="card"><dt>Unmapped</dt><dd>$review_count</dd></div>
+    </dl>
+    <div class="columns">
+      <section class="card" aria-labelledby="deadlines">
+        <h2 id="deadlines">Upcoming deadlines by course</h2>
+        $courses
+      </section>
+      <section class="card review" aria-labelledby="review">
+        <h2 id="review">Needs review</h2>
+        $needs_review
+      </section>
+    </div>
+  </main>
+</body>
+</html>

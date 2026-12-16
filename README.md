@@ -108,6 +108,24 @@ Two details matter for the agent to work correctly:
 
 Standard output and standard error are redirected into a gitignored `logs/` directory. The plist itself is gitignored as well: it necessarily contains absolute paths, which makes it specific to one machine.
 
+## Local dashboard
+
+From the StudySync checkout used by your hourly job, run:
+
+```sh
+.venv/bin/python dashboard.py
+```
+
+Open [the local dashboard](http://127.0.0.1:8765). You can use `--port` if that port is already in use. The dashboard only listens on this computer. It uses the local database for the snapshot and course overrides. The hourly sync handles Blackboard and Google Calendar.
+
+Once the upgraded sync runs, the page shows the latest attempt, the last successful run's counts, upcoming deadlines by course, and assignments without a course match. Failed runs keep the last successful snapshot visible. The dashboard starts empty until the first successful run because older logs do not contain a complete assignment snapshot. Refresh the page after a scheduled run to see the latest data.
+
+Sync state is stored locally in the gitignored `data/dashboard.sqlite3` file.
+
+Under **Needs review**, choose or enter a course and click **Save course**. The assignment moves into that course on the dashboard, and the next successful sync updates its Google Calendar description. Use **Reset** on a manually mapped assignment to go back to the automatic course rules. Each choice applies to one assignment. Snapshots created before this feature gain editable assignments after the next successful sync.
+
+Use **Mark complete** beside an assignment to check it off. StudySync adds a `✓` to the Google Calendar event title on the next successful sync so it is visible in the phone app. **Mark incomplete** removes the check. Pending changes also apply to existing events that leave the Blackboard feed before the next run. You mark assignments from the local dashboard.
+
 ## Technical Challenges
 
 **Blackboard REST API access was not available.** The original design called for Blackboard's REST API, which exposes rich assignment metadata. Using it requires registering a developer application that a university Blackboard administrator must then approve and install on the institution's instance — a process outside a student's control. After building and testing the OAuth flow against the institutional endpoint, the project was redesigned around the Blackboard ICS feed, which is available to any student directly. The tradeoff is less metadata: the feed provides titles and due dates but no course association, which is why `courses.py` maps assignments to courses by title pattern.
